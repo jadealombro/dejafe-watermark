@@ -10,6 +10,8 @@ Add photos, screenshots or PDFs, type who the copy is for (for example "For ABC 
 
 Everything happens in your browser. Nothing is uploaded, because the page has no way to send anything. Its Content Security Policy allows no network connections at all (`connect-src 'none'`), and the PDF reader and its image decoders are built into the page.
 
+Saved files are new images made from the preview, so hidden details in the originals aren't carried over. A photo's EXIF, XMP and comments (location, camera, date taken) and a PDF's author, title, comments, form fields and attachments are all left out. Saved PDFs have no document info at all. Anything visible in the picture itself, like a date printed on a photo, stays.
+
 Nothing you add is kept. The page only remembers your style choices (sliders, colour and format) in your browser's local storage. The watermark text is never saved, because it often names a person or a bank. There are no cookies, ads, analytics or trackers.
 
 Because the code is open, you don't have to take this on trust. Everything that runs is in [`src/watermark.src.html`](src/watermark.src.html), plus the open source libraries listed below.
