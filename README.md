@@ -27,7 +27,7 @@ The whole tool is one self-contained HTML file. Download [`public/index.html`](p
 - JPG and PNG files come straight from the canvas. PDFs are written by the tool itself, one image per page, so the watermark is part of the pixels and can't be deleted as a separate layer. The text in a saved PDF is no longer selectable, which is on purpose.
 - Big batches are capped at 40 pages (10 on phones and tablets) so the browser doesn't run out of memory.
 
-A watermark makes a copy harder to reuse, but it can't stop every misuse. Check each saved file before you send it.
+**A watermark isn't foolproof.** It makes a copy harder to reuse, but someone with image editing skills could still remove or cover it. The tool is provided as is and you use it at your own risk. Check each saved file before you send it, and only share documents where they're truly needed.
 
 ## Building
 
@@ -45,6 +45,9 @@ It needs only Python 3, with no packages. It writes `public/index.html` (the dep
 | `build.py` | Builds the source and `vendor/` into one page. |
 | `public/index.html` | The built tool. Don't edit it by hand. |
 | `public/_headers` | Security headers for Cloudflare Pages. |
+| `public/og-image.png` | The social share image (1200 x 630). |
+| `public/robots.txt`, `public/sitemap.xml` | For search engines. |
+| `share/og-image.html` | Source of the share image. `share/render.sh` renders it with headless Chrome; then run `build.py` so the page links the new version. |
 | `vendor/pdfjs/` | The parts of pdf.js the tool uses, with their licences. `VERSION.txt` records the version and its npm integrity hash. |
 | `vendor/fonts/` | Host Grotesk and Cormorant Garamond italic, with their licences. |
 | `vendor/brand/` | The Déjàfè logo and favicon (not open source, see below). |

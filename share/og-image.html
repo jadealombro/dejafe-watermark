@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share image</title>
+<!-- The social share image (1200 x 630) for watermark.dejafe.dev.
+     Rendered to public/og-image.png by share/render.sh, through a local server. -->
+<style>
+@font-face { font-family: "Host Grotesk"; font-weight: 400 700; src: url("../vendor/fonts/host-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500 600; src: url("../vendor/fonts/cormorant-garamond-italic-latin.woff2") format("woff2"); }
+:root { --ink: #1F0E33; --ink-soft: rgba(31, 14, 51, 0.62); --grape: #6A2C9E; --lemon: #FFE14D; --mist: #F5F2F8; --line: rgba(31, 14, 51, 0.12); }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #fff; }
+body { font-family: "Host Grotesk", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; position: relative; }
+
+.copy { position: absolute; left: 76px; top: 70px; width: 560px; }
+h1 { margin: 0; font-weight: 700; font-size: 74px; line-height: 0.98; letter-spacing: -0.05em; }
+h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--lemon) 62%, var(--lemon) 92%, transparent 92%); padding: 0 0.04em; }
+.sub { margin: 28px 0 0; font-size: 27px; line-height: 1.35; letter-spacing: -0.01em; color: var(--ink-soft); width: 500px; }
+.aside { margin: 26px 0 0; font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 500; font-size: 34px; color: var(--grape); }
+
+.foot { position: absolute; left: 76px; bottom: 58px; display: flex; align-items: center; gap: 22px; font-size: 22px; color: var(--ink-soft); }
+.foot img { height: 34px; width: auto; display: block; }
+.foot .url { padding-left: 22px; border-left: 1px solid var(--line); font-weight: 500; color: var(--ink); }
+
+.stage { position: absolute; right: -30px; top: 0; width: 560px; height: 630px; background: var(--mist); }
+.card { position: absolute; left: 60px; top: 96px; width: 440px; height: 285px; border-radius: 18px; overflow: hidden; background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 30px 60px rgba(31, 14, 51, 0.18); transform: rotate(-4deg); }
+.card canvas { display: block; width: 100%; height: 100%; }
+.card2 { left: 36px; top: 300px; transform: rotate(5deg); }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card card2"><canvas id="c2" width="880" height="570"></canvas></div>
+    <div class="card"><canvas id="c1" width="880" height="570"></canvas></div>
+  </div>
+
+  <div class="copy">
+    <h1>Watermark your ID <em>before</em> you send it.</h1>
+    <p class="sub">Free for photos and PDFs. Nothing is uploaded, it all stays in your browser.</p>
+    <p class="aside">For banks, landlords and new jobs.</p>
+  </div>
+
+  <div class="foot">
+    <img src="../vendor/brand/logo-on-white.svg" alt="Déjàfè">
+    <span class="url">watermark.dejafe.dev</span>
+  </div>
+
+<script>
+// A made-up document (no real government design), then the tool's wavy watermark over it.
+function doc(g, W, H, kind) {
+  g.fillStyle = "#F4F6FA"; g.fillRect(0, 0, W, H);
+  g.fillStyle = kind === 1 ? "#2B4A7A" : "#5B4378"; g.fillRect(0, 0, W, 92);
+  g.fillStyle = "#fff"; g.font = "700 40px 'Host Grotesk'"; g.fillText(kind === 1 ? "IDENTITY CARD" : "BANK STATEMENT", 40, 60);
+  if (kind === 1) {
+    g.fillStyle = "#C9D1DE"; g.beginPath(); g.roundRect(40, 128, 230, 290, 14); g.fill();
+    g.fillStyle = "#AEB9CB"; g.beginPath(); g.arc(155, 230, 52, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.roundRect(78, 300, 154, 118, [70, 70, 0, 0]); g.fill();
+    const rows = [["SURNAME", "SAMPLE"], ["GIVEN NAMES", "ALEX JORDAN"], ["DATE OF BIRTH", "01 JAN 1990"], ["DOCUMENT NO.", "X1234567"]];
+    rows.forEach(([a, b], i) => {
+      g.fillStyle = "#7A8597"; g.font = "500 20px 'Host Grotesk'"; g.fillText(a, 310, 150 + i * 72);
+      g.fillStyle = "#1B2333"; g.font = "700 30px 'Host Grotesk'"; g.fillText(b, 310, 184 + i * 72);
+    });
+    g.fillStyle = "#1B2333"; g.font = "500 26px ui-monospace, Menlo, monospace";
+    g.fillText("IDSAMPLE<<ALEX<JORDAN<<<<<<<<<<<<<", 40, 480); g.fillText("X1234567<0XX9001014<<<<<<<<<<<<<06", 40, 520);
+  } else {
+    g.fillStyle = "#7A8597"; g.font = "500 22px 'Host Grotesk'";
+    for (let i = 0; i < 8; i++) { g.fillText("Sample transaction " + (i + 1), 40, 150 + i * 50); g.fillText("$" + (i * 42.5 + 12).toFixed(2), 700, 150 + i * 50); }
+  }
+}
+function watermark(g, W, H, text) {
+  const fs = Math.min(W, H) * 0.048;
+  const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+  const l = layer.getContext("2d");
+  l.font = `600 ${fs}px 'Host Grotesk'`; l.textBaseline = "middle"; l.fillStyle = "#D92D20";
+  const glyphs = []; let acc = "";
+  for (const ch of text) { const x = l.measureText(acc).width; acc += ch; glyphs.push({ ch, x, w: l.measureText(acc).width - x }); }
+  const unit = l.measureText(text).width + 2 * fs, lineH = fs * 2.1, amp = fs * 0.4, wl = fs * 13, slope = amp * 2 * Math.PI / wl;
+  const diag = Math.hypot(W, H), frac = (v) => ((v % 1) + 1) % 1;
+  l.translate(W / 2, H / 2); l.rotate(-30 * Math.PI / 180);
+  const rows = Math.ceil(diag / 2 / lineH) + 2;
+  for (let r = -rows; r <= rows; r++) {
+    const y = r * lineH, phase = r * 2.17;
+    for (let x = -diag / 2 - unit + frac(r * 0.5) * unit + frac(r * 0.37) * fs; x < diag / 2 + unit; x += unit) {
+      for (const gl of glyphs) {
+        if (gl.ch === " ") continue;
+        const cx = x + gl.x + gl.w / 2, t = 2 * Math.PI * cx / wl + phase;
+        l.save(); l.translate(cx, y + amp * Math.sin(t)); l.rotate(Math.atan(slope * Math.cos(t))); l.fillText(gl.ch, -gl.w / 2, 0); l.restore();
+      }
+    }
+  }
+  g.globalAlpha = 0.6; g.drawImage(layer, 0, 0); g.globalAlpha = 1;
+}
+document.fonts.ready.then(() => {
+  [["c1", 1], ["c2", 2]].forEach(([id, kind]) => {
+    const c = document.getElementById(id), g = c.getContext("2d");
+    doc(g, c.width, c.height, kind);
+    watermark(g, c.width, c.height, "For ABC Bank, identity check only, 30 Nov 2026");
+  });
+  document.body.dataset.ready = "1";
+});
+</script>
+</body>
+</html>

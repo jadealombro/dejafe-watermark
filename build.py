@@ -12,6 +12,7 @@ Run it after editing the source:
     python3 build.py
 """
 import base64
+import hashlib
 import html
 import pathlib
 
@@ -55,6 +56,14 @@ for name, about, rel in LICENSES:
 if "@@LICENSES@@" not in page:
     raise SystemExit("Placeholder @@LICENSES@@ is missing from the source")
 page = page.replace("@@LICENSES@@", "\n".join(blocks))
+
+# The share image is linked with ?v= (its SHA-1), so a new image isn't hidden by caches.
+# Render it with share/render.sh before building.
+og = ROOT / "public" / "og-image.png"
+if "@@OG_VERSION@@" in page:
+    if not og.exists():
+        raise SystemExit("public/og-image.png is missing. Run share/render.sh first.")
+    page = page.replace("@@OG_VERSION@@", hashlib.sha1(og.read_bytes()).hexdigest()[:8])
 
 for out in (ROOT / "watermark.html", ROOT / "public" / "index.html"):
     out.parent.mkdir(exist_ok=True)

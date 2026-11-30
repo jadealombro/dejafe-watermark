@@ -7,13 +7,43 @@
 <!-- No network at all. Files are read and saved on this computer only.
      blob: and wasm-unsafe-eval are only for the built-in PDF reader (pdf.js). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Watermark by Déjàfè</title>
-<meta name="description" content="Add a repeating watermark to copies of your ID and private documents before you send them. Free, and your files never leave your browser.">
+<title>Free Watermark for ID and Document Copies | Déjàfè</title>
+<meta name="description" content="Add a repeating watermark to copies of your passport, ID or bank documents before you send them. Free, works with photos and PDFs, and nothing is uploaded.">
 <link rel="canonical" href="https://watermark.dejafe.dev/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#FFFFFF">
+<!-- share previews (Facebook, LinkedIn, WhatsApp, iMessage, X) -->
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Déjàfè">
 <meta property="og:url" content="https://watermark.dejafe.dev/">
-<meta property="og:title" content="Watermark by Déjàfè">
-<meta property="og:description" content="Add a repeating watermark to copies of your ID and private documents before you send them. Free, and your files never leave your browser.">
+<meta property="og:title" content="Watermark your ID before you send it">
+<meta property="og:description" content="Add a repeating watermark to copies of your passport, ID or bank documents before you send them. Free, works with photos and PDFs, and nothing is uploaded.">
+<meta property="og:image" content="https://watermark.dejafe.dev/og-image.png?v=@@OG_VERSION@@">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A sample ID card covered in repeating diagonal watermark text, beside the words Watermark your ID before you send it.">
+<meta property="og:locale" content="en_CA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Watermark your ID before you send it">
+<meta name="twitter:description" content="Add a repeating watermark to copies of your passport, ID or bank documents before you send them. Free, works with photos and PDFs, and nothing is uploaded.">
+<meta name="twitter:image" content="https://watermark.dejafe.dev/og-image.png?v=@@OG_VERSION@@">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Watermark by Déjàfè",
+  "url": "https://watermark.dejafe.dev/",
+  "description": "Add a repeating watermark to copies of your passport, ID or bank documents before you send them. Free, works with photos and PDFs, and nothing is uploaded.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires a modern browser such as Chrome or Safari",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CAD" },
+  "featureList": ["Repeating diagonal watermark text, wavy or straight", "Photos, screenshots and PDFs, several at once", "Save as JPG, PNG or PDF, or one combined PDF", "Runs in the browser, nothing is uploaded", "Saved files leave out hidden metadata"],
+  "image": "https://watermark.dejafe.dev/og-image.png",
+  "creator": { "@type": "Organization", "name": "Déjàfè", "url": "https://dejafe.dev/" }
+}
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,@@FAVICON@@">
 <!-- Built from src/watermark.src.html by build.py. Edit the source, not this file.
      Includes pdf.js 6.5.438 by Mozilla (Apache-2.0, see vendor/pdfjs/LICENSE). -->
@@ -62,6 +92,7 @@ h1 span { color: var(--grape); }
 .field-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 500; }
 .field-head output { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 0.9rem; font-weight: 400; }
 .hint { color: var(--ink-soft); font-size: 0.85rem; margin: 0; }
+.heads-up { padding: 0.7rem 0.85rem; background: var(--mist); border-radius: 0.8rem; color: var(--ink); }
 
 textarea { width: 100%; resize: vertical; min-height: 4.8rem; background: var(--mist); color: var(--ink); border: 1px solid transparent; border-radius: 0.9rem; padding: 0.75rem 0.9rem; font: 500 0.95rem/1.45 var(--sans); }
 textarea::placeholder { color: var(--ink-soft); }
@@ -173,7 +204,7 @@ dialog::backdrop { background: rgba(31, 14, 51, 0.35); }
   <aside class="panel">
     <header>
       <h1>Watermark<span>.</span></h1>
-      <p class="lede">For copies of ID and private documents. Your files never leave your device.</p>
+      <p class="lede">Add a watermark to copies of your ID and private documents before you send them anywhere, like a bank, a landlord or a new employer. Your files never leave your device.</p>
     </header>
 
     <div class="group">
@@ -259,7 +290,8 @@ dialog::backdrop { background: rgba(31, 14, 51, 0.35); }
       <label class="check" id="combinefield" hidden><input type="checkbox" data-key="combine"> Combine all files into one PDF</label>
       <button class="btn wide" id="save" type="button" disabled>Add watermark and save</button>
       <p class="msg" id="msg" role="status"></p>
-      <p class="hint">Saved files hold only the watermarked image. Hidden details like location, camera and author are left out. Check each saved file before you send it.</p>
+      <p class="hint">Saved files hold only the watermarked image. Hidden details like location, camera and author are left out.</p>
+      <p class="hint heads-up">A watermark makes a copy harder to misuse, but it isn't foolproof. A determined person could still edit it out, so use this tool at your own risk, and only send documents where they're truly needed.</p>
     </div>
 
     <footer class="about">
@@ -304,7 +336,9 @@ dialog::backdrop { background: rgba(31, 14, 51, 0.35); }
   <div class="dialog-body">
     <h2 id="terms-title">Terms</h2>
     <p>Watermark is free to use, for personal or business documents.</p>
-    <p>It's provided as is, without any warranty. A watermark makes a copy of your document harder to reuse, but it can't stop every misuse, so check each saved file before you send it. Déjàfè isn't responsible for how the tool or the files it makes are used.</p>
+    <p>It's provided as is, without any warranty, and you use it at your own risk.</p>
+    <p>A watermark isn't foolproof. It makes a copy of your document harder to reuse, but someone with image editing skills could still remove or cover it. Check each saved file before you send it, and only share documents where they're truly needed.</p>
+    <p>Déjàfè isn't responsible for how the tool or the files it makes are used, or for what others do with documents you send.</p>
     <p>Only watermark documents that are yours, or that you have the right to use.</p>
     <div class="dialog-close"><button class="btn small" type="button" data-close>Close</button></div>
   </div>
