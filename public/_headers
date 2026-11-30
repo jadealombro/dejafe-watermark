@@ -1,0 +1,18 @@
+# Security headers for watermark.dejafe.dev (Cloudflare Pages).
+# The page can't connect anywhere: connect-src 'none', and nothing else is allowed out.
+# blob: and wasm-unsafe-eval are only for the built-in PDF reader (pdf.js).
+# frame-ancestors 'none' stops other sites from showing the tool inside a frame.
+# HSTS leaves out includeSubDomains, like dejafe.dev.
+/*
+  Content-Security-Policy: default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+
+# The pages.dev address serves a copy of the tool. Keep it out of search results;
+# watermark.dejafe.dev is the real one. Change the name if the Pages project is named differently.
+https://dejafe-watermark.pages.dev/*
+  X-Robots-Tag: noindex

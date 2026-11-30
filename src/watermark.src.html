@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<!-- No network at all. Files are read and saved on this computer only.
+     blob: and wasm-unsafe-eval are only for the built-in PDF reader (pdf.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Watermark by Déjàfè</title>
+<meta name="description" content="Add a repeating watermark to copies of your ID and private documents before you send them. Free, and your files never leave your browser.">
+<link rel="canonical" href="https://watermark.dejafe.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://watermark.dejafe.dev/">
+<meta property="og:title" content="Watermark by Déjàfè">
+<meta property="og:description" content="Add a repeating watermark to copies of your ID and private documents before you send them. Free, and your files never leave your browser.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,@@FAVICON@@">
+<!-- Built from src/watermark.src.html by build.py. Edit the source, not this file.
+     Includes pdf.js 6.5.438 by Mozilla (Apache-2.0, see vendor/pdfjs/LICENSE). -->
+<style>
+@font-face { font-family: "Host Grotesk"; font-style: normal; font-weight: 400 700;
+  src: url("data:font/woff2;base64,@@SANS_LATIN@@") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Host Grotesk"; font-style: normal; font-weight: 400 700;
+  src: url("data:font/woff2;base64,@@SANS_LATIN_EXT@@") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500 600;
+  src: url("data:font/woff2;base64,@@FANCY_LATIN@@") format("woff2"); }
+
+/* Light and quiet, with Déjàfè's plum, grape and lemon as accents.
+   Contrast on white: ink 18:1, ink-soft 5.1:1, grape 8.5:1.
+   Lemon is 1.3:1 on white, so it is only ever a fill, never text on white.
+   The preview area stays white. */
+:root {
+  --ink: #1F0E33;                        /* text, primary button */
+  --ink-soft: rgba(31, 14, 51, 0.62);    /* quieter text */
+  --line: rgba(31, 14, 51, 0.12);        /* hairlines */
+  --paper: #FFFFFF;
+  --mist: #F5F2F8;                       /* fields and list rows */
+  --grape: #6A2C9E;                      /* accent on white: sliders, focus, messages */
+  --lemon: #FFE14D;                      /* accent fill: chosen options */
+  --lilac: #DCD0EE;                      /* scrollbars */
+  /* the dejafe.dev fonts: Host Grotesk for text and headings, Cormorant Garamond italic for asides */
+  --sans: "Host Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fancy: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--grape); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 23rem 1fr; height: 100vh; }
+.panel { padding: 1.75rem 1.75rem 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.5rem; }
+h1 { font-size: 2.1rem; line-height: 1; margin: 0; font-weight: 700; letter-spacing: -0.045em; }
+h1 span { color: var(--grape); }
+.lede { color: var(--ink-soft); margin: 0.5rem 0 0; font-size: 0.92rem; }
+
+.group { display: flex; flex-direction: column; gap: 0.95rem; }
+.group + .group { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.group-title { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin: 0; }
+.field { display: flex; flex-direction: column; gap: 0.4rem; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 500; }
+.field-head output { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 0.9rem; font-weight: 400; }
+.hint { color: var(--ink-soft); font-size: 0.85rem; margin: 0; }
+
+textarea { width: 100%; resize: vertical; min-height: 4.8rem; background: var(--mist); color: var(--ink); border: 1px solid transparent; border-radius: 0.9rem; padding: 0.75rem 0.9rem; font: 500 0.95rem/1.45 var(--sans); }
+textarea::placeholder { color: var(--ink-soft); }
+textarea:focus { border-color: var(--grape); background: var(--paper); outline: none; }
+input[type=range] { width: 100%; accent-color: var(--grape); margin: 0.15rem 0 0; }
+
+.row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.btn { appearance: none; border: 1px solid var(--ink); border-radius: 999px; padding: 0.8rem 1.35rem; font: 500 0.95rem var(--sans); cursor: pointer; background: var(--ink); color: var(--paper); transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.btn:hover { background: var(--grape); border-color: var(--grape); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; background: var(--ink); border-color: var(--ink); }
+.btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.btn.ghost:hover { background: var(--mist); border-color: var(--mist); }
+.btn.small { padding: 0.5rem 0.95rem; font-size: 0.86rem; }
+.btn.wide { width: 100%; }
+
+.files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.files li { display: flex; align-items: center; gap: 0.5rem; background: var(--mist); border-radius: 0.8rem; padding: 0.4rem 0.4rem 0.4rem 0.85rem; font-size: 0.9rem; }
+.files .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.files .meta { color: var(--ink-soft); font-size: 0.82rem; white-space: nowrap; }
+.files .remove { appearance: none; border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; width: 1.9rem; height: 1.9rem; border-radius: 999px; font: 400 1.2rem/1 var(--sans); }
+.files .remove:hover { background: var(--paper); color: var(--ink); }
+
+.swatches { display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap; }
+.swatch { position: relative; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; padding: 0; }
+.swatch[aria-checked=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+.swatch.custom { background: conic-gradient(#f44, #fd4, #4d6, #4bf, #a4f, #f44); }
+.check { display: flex; gap: 0.55rem; align-items: center; cursor: pointer; font-weight: 500; }
+.check input { accent-color: var(--grape); width: 1.05rem; height: 1.05rem; flex: none; }
+
+.seg { display: inline-flex; align-self: flex-start; gap: 0.2rem; padding: 0.25rem; background: var(--mist); border-radius: 999px; }
+.seg button { appearance: none; border: 0; background: transparent; color: var(--ink); font: 500 0.86rem var(--sans); padding: 0.45rem 0.95rem; border-radius: 999px; cursor: pointer; }
+.seg button:hover { background: var(--paper); }
+.seg button[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
+
+.stage { position: relative; overflow: auto; display: grid; place-items: center; padding: 2.5rem; background: var(--paper); border-left: 1px solid var(--line); }
+.pages { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.doc { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
+.doc-name { margin: 0; color: var(--ink-soft); font-size: 0.85rem; font-weight: 500; }
+.pages canvas { display: block; max-width: 100%; max-height: calc(100vh - 8rem); box-shadow: 0 0 0 1px var(--line), 0 1.25rem 2.5rem rgba(31, 14, 51, 0.1); border-radius: 0.6rem; background: #fff; }
+.stage.actual { place-items: start; }
+.stage.actual .pages, .stage.actual .doc { align-items: flex-start; }
+.stage.actual .pages canvas { max-width: none; max-height: none; }
+.stage-tools { position: sticky; top: 0; justify-self: end; z-index: 2; display: flex; gap: 0.5rem; margin-bottom: -2.5rem; }
+.stage.actual .stage-tools { justify-self: start; }
+.drop { width: min(34rem, 100%); border: 1.5px dashed rgba(31, 14, 51, 0.22); border-radius: 1.5rem; padding: 4rem 2rem; text-align: center; color: var(--ink-soft); }
+.drop strong { display: block; color: var(--ink); font-size: 2.1rem; line-height: 1.05; font-weight: 700; letter-spacing: -0.045em; margin-bottom: 0.6rem; }
+.drop .btn { margin-top: 1.5rem; }
+.dragging .drop { border-color: var(--grape); background: var(--mist); }
+.dragging .stage { outline: 2px dashed var(--grape); outline-offset: -0.75rem; }
+.msg { color: var(--grape); font-size: 0.88rem; font-weight: 500; margin: 0; }
+.msg:empty { display: none; }
+.about { margin-top: auto; border-top: 1px solid var(--line); padding-top: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.85rem; color: var(--ink-soft); }
+.about .aside { font-family: var(--fancy); font-style: italic; font-weight: 500; font-size: 1.3rem; line-height: 1.15; color: var(--grape); text-wrap: balance; }
+.about p { margin: 0; }
+.about .made { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--ink-soft); text-decoration: none; }
+.about .made img { height: 1.15rem; width: auto; display: block; }
+.about .made:hover { color: var(--ink); }
+.about .links { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+.linkish { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.2em; cursor: pointer; }
+.linkish:hover { color: var(--grape); text-decoration-color: currentColor; }
+a.btn { display: inline-block; text-decoration: none; align-self: flex-start; }
+
+dialog { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); border: 0; border-radius: 1.25rem; padding: 0; color: var(--ink); background: var(--paper); box-shadow: 0 1.5rem 4rem rgba(31, 14, 51, 0.25); }
+dialog::backdrop { background: rgba(31, 14, 51, 0.35); }
+.dialog-body { padding: 1.75rem 1.75rem 1.5rem; overflow-y: auto; max-height: calc(100vh - 3rem); }
+.dialog-body h2 { font-size: 1.6rem; line-height: 1.05; font-weight: 700; letter-spacing: -0.04em; margin: 0 0 1rem; }
+.dialog-body h3 { font-size: 1rem; font-weight: 600; margin: 1.25rem 0 0.35rem; }
+.dialog-body p { margin: 0 0 0.75rem; }
+.dialog-body a { color: var(--grape); }
+.dialog-body details { border-top: 1px solid var(--line); padding: 0.75rem 0; }
+.dialog-body summary { cursor: pointer; font-weight: 600; }
+.dialog-body summary span { font-weight: 400; color: var(--ink-soft); }
+.dialog-body pre { white-space: pre-wrap; font: 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--mist); border-radius: 0.75rem; padding: 0.9rem; margin: 0.6rem 0 0; max-height: 20rem; overflow: auto; }
+.dialog-close { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding-top: 1rem; background: linear-gradient(transparent, var(--paper) 40%); }
+
+.panel::-webkit-scrollbar, .stage::-webkit-scrollbar, .dialog-body::-webkit-scrollbar, .dialog-body pre::-webkit-scrollbar { width: 12px; height: 12px; }
+.panel::-webkit-scrollbar-track, .stage::-webkit-scrollbar-track, .dialog-body::-webkit-scrollbar-track, .dialog-body pre::-webkit-scrollbar-track { background: transparent; }
+.panel::-webkit-scrollbar-thumb, .stage::-webkit-scrollbar-thumb, .dialog-body::-webkit-scrollbar-thumb, .dialog-body pre::-webkit-scrollbar-thumb { background: var(--lilac); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; }
+.panel::-webkit-scrollbar-thumb:hover, .stage::-webkit-scrollbar-thumb:hover, .dialog-body::-webkit-scrollbar-thumb:hover, .dialog-body pre::-webkit-scrollbar-thumb:hover { background-color: var(--grape); }
+.panel::-webkit-scrollbar-corner, .stage::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  .panel, .stage, .dialog-body, .dialog-body pre { scrollbar-width: thin; scrollbar-color: var(--lilac) transparent; }
+}
+
+[hidden] { display: none !important; }
+
+/* On narrow screens the preview moves up, right under the file list, so a new
+   file shows straight away. The panel's parts become direct items of the page. */
+@media (max-width: 54rem) {
+  .app { display: flex; flex-direction: column; gap: 1.5rem; height: auto; padding: 1.5rem 0 2rem; }
+  .panel { display: contents; }
+  .panel > * { margin: 0 1.25rem; }
+  .panel > header { order: 1; }
+  .panel > .group:first-of-type { order: 2; }
+  .stage { order: 3; padding: 1.25rem; border-left: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stage.empty { display: none; }
+  .panel > .group:not(:first-of-type) { order: 4; }
+  .panel > .about { order: 5; margin-top: 0.5rem; }
+  .group + .group { border-top: 0; padding-top: 0; }
+  .panel > .group:not(:first-of-type) ~ .group { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  .pages canvas { max-height: none; }
+  .stage-tools { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <header>
+      <h1>Watermark<span>.</span></h1>
+      <p class="lede">For copies of ID and private documents. Your files never leave your device.</p>
+    </header>
+
+    <div class="group">
+      <div class="row">
+        <button class="btn" id="choose" type="button">Choose files</button>
+        <button class="btn ghost small" id="clear" type="button" hidden>Start over</button>
+      </div>
+      <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+      <ul class="files" id="files" hidden></ul>
+      <p class="hint" id="fileinfo">Photos, screenshots or PDFs. Add as many as you need, or drop or paste them.</p>
+    </div>
+
+    <div class="group">
+      <label class="field">
+        <span class="field-head">Watermark text</span>
+        <textarea id="text" data-key="text" placeholder="For ABC Bank, identity check only"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn ghost small" id="date" type="button">Add today's date</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-title">Lines</p>
+      <div class="field">
+        <span class="field-head">Style</span>
+        <div class="seg" role="group" aria-label="Line style">
+          <button type="button" data-style="wavy" aria-pressed="true">Wavy</button>
+          <button type="button" data-style="straight" aria-pressed="false">Straight</button>
+        </div>
+      </div>
+      <label class="field" id="wavefield">
+        <span class="field-head">Wave <output data-for="wave"></output></span>
+        <input type="range" data-key="wave" min="10" max="100" step="1">
+      </label>
+      <label class="field">
+        <span class="field-head">Space between lines <output data-for="gap"></output></span>
+        <input type="range" data-key="gap" min="1.1" max="5" step="0.05">
+      </label>
+      <label class="field">
+        <span class="field-head">Space between repeats <output data-for="spread"></output></span>
+        <input type="range" data-key="spread" min="0.5" max="8" step="0.1">
+      </label>
+      <label class="field">
+        <span class="field-head">Angle <output data-for="angle"></output></span>
+        <input type="range" data-key="angle" min="0" max="90" step="1">
+      </label>
+    </div>
+
+    <div class="group">
+      <p class="group-title">Text</p>
+      <label class="field">
+        <span class="field-head">Size <output data-for="size"></output></span>
+        <input type="range" data-key="size" min="1" max="8" step="0.1">
+      </label>
+      <label class="field">
+        <span class="field-head">Opacity <output data-for="opacity"></output></span>
+        <input type="range" data-key="opacity" min="15" max="100" step="1">
+      </label>
+      <div class="field">
+        <span class="field-head">Colour</span>
+        <div class="swatches" role="radiogroup" aria-label="Text colour">
+          <button type="button" class="swatch" role="radio" data-color="#D92D20" style="background:#D92D20" aria-label="Red"></button>
+          <button type="button" class="swatch" role="radio" data-color="#1F5FD1" style="background:#1F5FD1" aria-label="Blue"></button>
+          <button type="button" class="swatch" role="radio" data-color="#111111" style="background:#111111" aria-label="Black"></button>
+          <button type="button" class="swatch" role="radio" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="White"></button>
+          <span class="swatch custom" role="radio" id="customswatch" aria-label="Other colour"><input type="color" id="custom" aria-label="Pick another colour"></span>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" data-key="outline"> Thin outline (helps on busy photos)</label>
+    </div>
+
+    <div class="group">
+      <p class="group-title">Save</p>
+      <div class="field">
+        <span class="field-head">Format</span>
+        <div class="seg" role="group" aria-label="Format">
+          <button type="button" data-format="jpg" aria-pressed="true">JPG</button>
+          <button type="button" data-format="png" aria-pressed="false">PNG</button>
+          <button type="button" data-format="pdf" aria-pressed="false">PDF</button>
+        </div>
+      </div>
+      <label class="check" id="combinefield" hidden><input type="checkbox" data-key="combine"> Combine all files into one PDF</label>
+      <button class="btn wide" id="save" type="button" disabled>Add watermark and save</button>
+      <p class="msg" id="msg" role="status"></p>
+      <p class="hint">Check each saved file before you send it.</p>
+    </div>
+
+    <footer class="about">
+      <p class="aside">Free to use. Coffees keep the free tools free.</p>
+      <a class="btn ghost small" href="https://ko-fi.com/dejafe" target="_blank" rel="noopener noreferrer">Buy me a coffee</a>
+      <div class="links">
+        <button class="linkish" type="button" data-open="privacy">Privacy</button>
+        <button class="linkish" type="button" data-open="terms">Terms</button>
+        <button class="linkish" type="button" data-open="credits">Credits and licences</button>
+      </div>
+      <a class="made" href="https://dejafe.dev/en/" target="_blank" rel="noopener noreferrer">Made by <img src="data:image/svg+xml;base64,@@LOGO@@" alt="Déjàfè" width="72" height="22"></a>
+    </footer>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="drop" id="drop">
+      <strong>Drop photos or PDFs here</strong>
+      <span id="pastehint">or paste a screenshot with <span id="pastekey">Command V</span>.</span>
+      <div><button class="btn" id="choose2" type="button">Choose files</button></div>
+    </div>
+    <div class="stage-tools" id="tools" hidden>
+      <button class="btn ghost small" id="zoom" type="button">Zoom in</button>
+    </div>
+    <div class="pages" id="pages"></div>
+  </main>
+</div>
+
+<dialog id="privacy" aria-labelledby="privacy-title">
+  <div class="dialog-body">
+    <h2 id="privacy-title">Privacy</h2>
+    <p>Your files never leave your device. Everything happens in your browser, and this page is set up so it can't connect to the internet at all, not even to Déjàfè.</p>
+    <p>Nothing you add is kept. When you close the tab, your files and your watermark text are gone. The page only remembers your style choices (the sliders, colour and format) in your browser, so they're ready next time. Clearing this site's data in your browser removes them.</p>
+    <p>There are no cookies, ads, analytics or trackers. Like any website, the service that delivers this page (Cloudflare) may keep standard technical logs, such as IP addresses, for security.</p>
+    <p>The coffee link opens Ko-fi, and the Déjàfè link opens dejafe.dev. Those sites have their own privacy policies.</p>
+    <p>Questions? Write to <a href="mailto:hello@dejafe.dev">hello@dejafe.dev</a>.</p>
+    <div class="dialog-close"><button class="btn small" type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="terms" aria-labelledby="terms-title">
+  <div class="dialog-body">
+    <h2 id="terms-title">Terms</h2>
+    <p>Watermark is free to use, for personal or business documents.</p>
+    <p>It's provided as is, without any warranty. A watermark makes a copy of your document harder to reuse, but it can't stop every misuse, so check each saved file before you send it. Déjàfè isn't responsible for how the tool or the files it makes are used.</p>
+    <p>Only watermark documents that are yours, or that you have the right to use.</p>
+    <div class="dialog-close"><button class="btn small" type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="credits" aria-labelledby="credits-title">
+  <div class="dialog-body">
+    <h2 id="credits-title">Credits and licences</h2>
+    <p>Watermark is made by <a href="https://dejafe.dev/en/" target="_blank" rel="noopener noreferrer">Déjàfè</a> in Montréal. It's built with these open source projects, which are included in this page under their licences.</p>
+@@LICENSES@@
+    <div class="dialog-close"><button class="btn small" type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<!-- pdf.js, built in so the tool works offline. Only decoded when a PDF is opened. -->
+<script type="text/plain" id="emb-pdf">@@PDFJS_LIB@@</script>
+<script type="text/plain" id="emb-worker">@@PDFJS_WORKER@@</script>
+<script type="text/plain" id="emb-openjpeg">@@WASM_OPENJPEG@@</script>
+<script type="text/plain" id="emb-jbig2">@@WASM_JBIG2@@</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const pagesEl = $("#pages");
+  const layer = document.createElement("canvas");
+  const lctx = layer.getContext("2d");
+  // Phones and tablets give a page far less memory, so they get smaller limits.
+  const SMALL_DEVICE = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // iPads that report as a Mac
+  const MAX_SIDE = SMALL_DEVICE ? 3000 : 6000;        // bigger photos are scaled down to this
+  const PREVIEW_SIDE = SMALL_DEVICE ? 1200 : 1800;    // the preview is drawn at most this big, saving uses full size
+  const PDF_DPI = SMALL_DEVICE ? 150 : 200;           // PDF pages are read at this resolution
+  const PDF_MAX_SIDE = SMALL_DEVICE ? 2000 : 3200;
+  const MAX_PAGES = SMALL_DEVICE ? 10 : 40;           // across all open files, to keep memory in check
+  const STORE = "watermark-settings-v1";
+
+  const DEFAULTS = { text: "", style: "wavy", wave: 45, gap: 2.2, spread: 2, angle: 30, size: 3, opacity: 55, color: "#D92D20", outline: false, format: "jpg", combine: false };
+  let S = { ...DEFAULTS };
+  // Only style choices are remembered. The watermark text often names a person or
+  // a bank, so it is never saved, and text saved by older versions is dropped.
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+    delete saved.text;
+    Object.assign(S, saved);
+  } catch (e) {}
+  const persist = () => {
+    try { const { text, ...style } = S; localStorage.setItem(STORE, JSON.stringify(style)); } catch (e) {}
+  };
+
+  // docs: [{ name, base, isPdf, el, pages: [{ src: full size canvas, view: preview canvas, ptW, ptH }] }]
+  // ptW and ptH are the PDF page size in points, or null for photos.
+  let docs = [];
+  let busy = false;
+  const pageCount = () => docs.reduce((n, d) => n + d.pages.length, 0);
+
+  // ---------- controls ----------
+  const fmt = {
+    wave: (v) => v + "%",
+    gap: (v) => (+v).toFixed(1) + "×",
+    spread: (v) => (+v).toFixed(1) + "×",
+    angle: (v) => v + "°",
+    size: (v) => (+v).toFixed(1),
+    opacity: (v) => v + "%",
+  };
+  function syncControls() {
+    document.querySelectorAll("[data-key]").forEach((el) => {
+      const k = el.dataset.key;
+      if (el.type === "checkbox") el.checked = !!S[k]; else el.value = S[k];
+    });
+    document.querySelectorAll("output[data-for]").forEach((o) => { o.textContent = fmt[o.dataset.for](S[o.dataset.for]); });
+    document.querySelectorAll("[data-style]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.style === S.style));
+    document.querySelectorAll("[data-format]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.format === S.format));
+    $("#wavefield").hidden = S.style !== "wavy";
+    $("#combinefield").hidden = !(docs.length > 1 && S.format === "pdf");
+    let preset = false;
+    document.querySelectorAll(".swatch[data-color]").forEach((b) => {
+      const on = b.dataset.color.toLowerCase() === S.color.toLowerCase();
+      preset = preset || on;
+      b.setAttribute("aria-checked", on);
+    });
+    $("#customswatch").setAttribute("aria-checked", !preset);
+    $("#customswatch").style.background = preset ? "" : S.color;
+    $("#custom").value = S.color;
+
+    const has = docs.length > 0;
+    $("#choose").textContent = has ? "Add more files" : "Choose files";
+    $("#choose").classList.toggle("ghost", has); // keep the save button the only dark one
+    $("#choose").disabled = busy;
+    $("#clear").hidden = !has;
+    $("#drop").hidden = has;
+    $("#tools").hidden = !has;
+    $("#stage").classList.toggle("empty", !has);
+    $("#files").hidden = !has;
+    $("#fileinfo").hidden = has;
+    $("#save").disabled = !has || !S.text.trim() || busy;
+    $("#save").textContent = !has ? "Choose a file first"
+      : !S.text.trim() ? "Type the watermark text"
+      : docs.length > 1 ? `Add watermark and save all ${docs.length}`
+      : "Add watermark and save";
+  }
+  function changed() { persist(); syncControls(); schedule(); }
+
+  document.querySelectorAll("[data-key]").forEach((el) => {
+    el.addEventListener("input", () => {
+      const k = el.dataset.key;
+      S[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value;
+      changed();
+    });
+  });
+  document.querySelectorAll("[data-style]").forEach((b) => b.addEventListener("click", () => { S.style = b.dataset.style; changed(); }));
+  document.querySelectorAll("[data-format]").forEach((b) => b.addEventListener("click", () => { S.format = b.dataset.format; changed(); }));
+  document.querySelectorAll(".swatch[data-color]").forEach((b) => b.addEventListener("click", () => { S.color = b.dataset.color; changed(); }));
+  $("#custom").addEventListener("input", (e) => { S.color = e.target.value; changed(); });
+  $("#date").addEventListener("click", () => {
+    const d = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const t = S.text.trim();
+    if (t.includes(d)) return;
+    S.text = t ? t + ", " + d : d;
+    changed();
+  });
+
+  // ---------- opening files ----------
+  const say = (m) => { $("#msg").textContent = m || ""; };
+  $("#choose").addEventListener("click", () => $("#file").click());
+  $("#choose2").addEventListener("click", () => $("#file").click());
+  $("#file").addEventListener("change", (e) => { openFiles([...e.target.files]); e.target.value = ""; });
+  $("#clear").addEventListener("click", clearAll);
+
+  const isPdfFile = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+
+  async function openFiles(files) {
+    files = files.filter(Boolean);
+    if (!files.length) return;
+    if (busy) { say("Still opening the last files. Try again in a moment."); return; }
+    busy = true; syncControls(); say("");
+    const problems = [];
+    const firstAdd = docs.length === 0;
+    let addedPdf = false;
+    for (const file of files) {
+      const name = file.name || "Pasted image";
+      const room = MAX_PAGES - pageCount();
+      if (room <= 0) { problems.push(`${name} wasn't added, the limit is ${MAX_PAGES} pages at once`); continue; }
+      try {
+        const pdf = isPdfFile(file);
+        const result = pdf ? await openPdf(file, room, files.length > 1 ? name : null) : { pages: [await openImage(file)] };
+        if (!result) continue;
+        if (result.note) problems.push(result.note);
+        addDoc(name, pdf, result.pages);
+        addedPdf = addedPdf || pdf;
+      } catch (e) {
+        console.error(e);
+        problems.push(`${name} ${e.message || "couldn't be opened"}`);
+      }
+    }
+    if (firstAdd && addedPdf && docs.length) S.format = "pdf";
+    busy = false;
+    persist();
+    say(problems.length ? problems.join(". ") + "." : "");
+    syncControls();
+    schedule();
+  }
+
+  async function openImage(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file); }
+    catch (e) {
+      throw new Error(/\.hei[cf]$/i.test(file.name || "")
+        ? "is a HEIC photo, which this browser can't read. Open it in Safari, or in Preview use File, Export, JPEG"
+        : "couldn't be opened as an image");
+    }
+    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    return { src: c, ptW: null, ptH: null };
+  }
+
+  // pdf.js is built into this page as text. It is turned into a module and a worker
+  // only when a PDF is opened. The worker's fetch is replaced so its image decoders
+  // come from this page too, and nothing can reach the network.
+  let pdfLibPromise = null;
+  function embBytes(id) {
+    const t = atob(document.getElementById(id).textContent.trim());
+    const b = new Uint8Array(t.length);
+    for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+    return b;
+  }
+  function loadPdfLib() {
+    if (!pdfLibPromise) {
+      pdfLibPromise = (async () => {
+        const libUrl = URL.createObjectURL(new Blob([embBytes("emb-pdf")], { type: "text/javascript" }));
+        const lib = await import(libUrl);
+        const wasm = { "openjpeg.wasm": $("#emb-openjpeg").textContent.trim(), "jbig2.wasm": $("#emb-jbig2").textContent.trim() };
+        const shim = "const __wasm=" + JSON.stringify(wasm) + ";" +
+          "self.fetch=async(u)=>{const m=String(u&&u.url||u).match(/\\/([a-z0-9_]+\\.wasm)$/);" +
+          "if(m&&__wasm[m[1]]){const t=atob(__wasm[m[1]]),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);" +
+          "return new Response(b,{headers:{'Content-Type':'application/wasm'}})}" +
+          "throw new TypeError('This tool has no network access')};\n";
+        const workerUrl = URL.createObjectURL(new Blob([shim, embBytes("emb-worker")], { type: "text/javascript" }));
+        lib.GlobalWorkerOptions.workerPort = new Worker(workerUrl, { type: "module" });
+        return lib;
+      })().catch((e) => {
+        pdfLibPromise = null;
+        console.error(e);
+        throw new Error("couldn't be opened because the PDF reader didn't start. Try Chrome or Safari");
+      });
+    }
+    return pdfLibPromise;
+  }
+
+  async function openPdf(file, room, label) {
+    const prefix = label ? label + ", " : "";
+    say(`Opening ${label || "the PDF"}…`);
+    const lib = await loadPdfLib();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const task = lib.getDocument({
+      data,
+      wasmUrl: "https://embedded.invalid/wasm/", // never fetched, the worker shim answers it
+      useWorkerFetch: true,
+      isEvalSupported: false,
+      enableXfa: false,
+    });
+    let cancelled = false;
+    task.onPassword = (update, reason) => {
+      const again = reason === lib.PasswordResponses.INCORRECT_PASSWORD;
+      const who = file.name ? `${file.name} is protected.` : "This PDF is protected.";
+      const p = prompt(again ? "That password didn't work. Try again." : `${who} Type its password to open it.`);
+      if (p === null) { cancelled = true; task.destroy(); } else update(p);
+    };
+    let doc;
+    try { doc = await task.promise; }
+    catch (e) {
+      if (cancelled) return null;
+      console.error(e);
+      throw new Error("couldn't be opened as a PDF");
+    }
+    const total = doc.numPages;
+    const n = Math.min(total, room);
+    const pages = [];
+    try {
+      for (let i = 1; i <= n; i++) {
+        say(n > 1 ? `Reading ${prefix}page ${i} of ${n}…` : `Reading ${label || "the page"}…`);
+        const page = await doc.getPage(i);
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(PDF_DPI / 72, PDF_MAX_SIDE / Math.max(vp1.width, vp1.height));
+        const vp = page.getViewport({ scale });
+        const c = document.createElement("canvas");
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        await page.render({ canvas: c, viewport: vp, background: "#ffffff" }).promise;
+        pages.push({ src: c, ptW: vp1.width, ptH: vp1.height });
+        page.cleanup();
+      }
+    } finally {
+      task.destroy();
+    }
+    const note = total > n ? `Only the first ${n} of ${total} pages of ${file.name || "the PDF"} were opened, the limit is ${MAX_PAGES} pages at once` : "";
+    return { pages, note };
+  }
+
+  function addDoc(name, isPdf, pageList) {
+    const doc = { name, base: name.replace(/\.[^.]+$/, "") || "document", isPdf, pages: [] };
+    doc.el = document.createElement("section");
+    doc.el.className = "doc";
+    const cap = document.createElement("p");
+    cap.className = "doc-name";
+    cap.textContent = name + (pageList.length > 1 ? `, ${pageList.length} pages` : "");
+    doc.el.append(cap);
+    for (const p of pageList) {
+      const k = Math.min(1, PREVIEW_SIDE / Math.max(p.src.width, p.src.height));
+      const view = document.createElement("canvas");
+      view.width = Math.round(p.src.width * k);
+      view.height = Math.round(p.src.height * k);
+      doc.pages.push({ ...p, view });
+      doc.el.append(view);
+    }
+    docs.push(doc);
+    pagesEl.append(doc.el);
+    renderList();
+  }
+
+  function removeDoc(doc) {
+    if (busy) return;
+    docs = docs.filter((d) => d !== doc);
+    doc.el.remove();
+    for (const p of doc.pages) { p.src.width = p.src.height = 0; p.view.width = p.view.height = 0; }
+    renderList();
+    if (!docs.length) clearAll(); else { say(""); syncControls(); }
+  }
+
+  function renderList() {
+    const ul = $("#files");
+    ul.replaceChildren(...docs.map((d) => {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = d.name;
+      name.title = d.name;
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = d.isPdf ? `PDF, ${d.pages.length} ${d.pages.length === 1 ? "page" : "pages"}` : "Photo";
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "remove";
+      rm.textContent = "×";
+      rm.setAttribute("aria-label", `Remove ${d.name}`);
+      rm.addEventListener("click", () => removeDoc(d));
+      li.append(name, meta, rm);
+      return li;
+    }));
+  }
+
+  function clearAll() {
+    if (busy) return;
+    for (const d of docs) for (const p of d.pages) { p.src.width = p.src.height = 0; p.view.width = p.view.height = 0; }
+    docs = [];
+    pagesEl.replaceChildren();
+    $("#files").replaceChildren();
+    layer.width = layer.height = 1;
+    $("#stage").classList.remove("actual");
+    $("#zoom").textContent = "Zoom in";
+    say("");
+    syncControls();
+  }
+
+  // drag and drop, paste
+  let dragDepth = 0;
+  addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+  addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+  addEventListener("dragover", (e) => e.preventDefault());
+  addEventListener("drop", (e) => {
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+    openFiles([...(e.dataTransfer?.files || [])]);
+  });
+  addEventListener("paste", (e) => {
+    if (e.target === $("#text")) return;
+    const items = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/"));
+    if (items.length) { e.preventDefault(); openFiles(items.map((i) => i.getAsFile())); }
+  });
+
+  $("#zoom").addEventListener("click", () => {
+    const on = $("#stage").classList.toggle("actual");
+    $("#zoom").textContent = on ? "Fit to window" : "Zoom in";
+  });
+
+  // ---------- drawing ----------
+  // Everything is measured against the page size, so the preview and the
+  // full size copy look the same, only sharper.
+  const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  const graphemes = (t) => segmenter ? [...segmenter.segment(t)].map((s) => s.segment) : Array.from(t);
+
+  function outlineFor(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140 ? "#000000" : "#FFFFFF";
+  }
+
+  function drawPage(src, out) {
+    const W = out.width, H = out.height;
+    const ctx = out.getContext("2d");
+    ctx.globalAlpha = 1;
+    ctx.drawImage(src, 0, 0, W, H);
+
+    const text = S.text.replace(/\s+/g, " ").trim();
+    if (!text) return;
+
+    if (layer.width !== W || layer.height !== H) { layer.width = W; layer.height = H; }
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.clearRect(0, 0, W, H);
+
+    const fs = Math.max(4, Math.min(W, H) * S.size / 100);
+    lctx.font = `600 ${fs}px "Host Grotesk", system-ui, -apple-system, sans-serif`;
+    lctx.textBaseline = "middle";
+    lctx.fillStyle = S.color;
+    if (S.outline) {
+      lctx.strokeStyle = outlineFor(S.color);
+      lctx.lineWidth = fs * 0.14;
+      lctx.lineJoin = "round";
+    }
+
+    // where each character sits inside one copy of the text (keeps kerning)
+    const glyphs = [];
+    let acc = "";
+    for (const g of graphemes(text)) {
+      const x = lctx.measureText(acc).width;
+      acc += g;
+      glyphs.push({ g, x, w: lctx.measureText(acc).width - x });
+    }
+    const unitW = lctx.measureText(text).width + S.spread * fs;
+    const lineH = fs * S.gap;
+    const wavy = S.style === "wavy";
+    const amp = fs * 0.9 * S.wave / 100;
+    const wl = fs * 13;              // wavelength
+    const slope = amp * 2 * Math.PI / wl;
+    const diag = Math.hypot(W, H);
+    const frac = (v) => ((v % 1) + 1) % 1;
+
+    lctx.translate(W / 2, H / 2);
+    lctx.rotate(-S.angle * Math.PI / 180);
+
+    const rows = Math.ceil(diag / 2 / lineH) + 2;
+    for (let r = -rows; r <= rows; r++) {
+      const y = r * lineH;
+      // offset each row so copies form a brick pattern instead of columns
+      const shift = frac(r * 0.5) * unitW + frac(r * 0.37) * fs;
+      const phase = r * 2.17;
+      for (let x = -diag / 2 - unitW + shift; x < diag / 2 + unitW; x += unitW) {
+        if (!wavy) {
+          if (S.outline) lctx.strokeText(text, x, y);
+          lctx.fillText(text, x, y);
+          continue;
+        }
+        for (const gl of glyphs) {
+          if (gl.g === " ") continue;
+          const cx = x + gl.x + gl.w / 2;
+          const t = 2 * Math.PI * cx / wl + phase;
+          lctx.save();
+          lctx.translate(cx, y + amp * Math.sin(t));
+          lctx.rotate(Math.atan(slope * Math.cos(t)));
+          if (S.outline) lctx.strokeText(gl.g, -gl.w / 2, 0);
+          lctx.fillText(gl.g, -gl.w / 2, 0);
+          lctx.restore();
+        }
+      }
+    }
+
+    ctx.globalAlpha = S.opacity / 100;
+    ctx.drawImage(layer, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      for (const d of docs) for (const p of d.pages) drawPage(p.src, p.view);
+    });
+  }
+
+  // ---------- saving ----------
+  const toBlob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
+  const pause = (ms) => new Promise((res) => setTimeout(res, ms));
+  function download(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // draws one page at full size and returns it as a file
+  async function fullSize(p, type, q) {
+    const c = document.createElement("canvas");
+    c.width = p.src.width;
+    c.height = p.src.height;
+    drawPage(p.src, c);
+    const blob = await toBlob(c, type, q);
+    c.width = c.height = 0;
+    return blob;
+  }
+  async function pdfPages(pages) {
+    const list = [];
+    for (const p of pages) {
+      const jpg = await fullSize(p, "image/jpeg", 0.92);
+      list.push({ bytes: new Uint8Array(await jpg.arrayBuffer()), w: p.src.width, h: p.src.height, ptW: p.ptW, ptH: p.ptH });
+    }
+    return makePdf(list);
+  }
+
+  // a PDF with one JPEG per page. PDF pages keep their original size,
+  // photos are fitted to the long side of an A4 page.
+  function makePdf(list) {
+    const enc = new TextEncoder();
+    const parts = []; let len = 0; const offs = [];
+    const push = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+    const ids = list.map((_, i) => 3 + i * 3);
+    push("%PDF-1.4\n"); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Kids [${ids.map((i) => i + " 0 R").join(" ")}] /Count ${list.length} >>`);
+    list.forEach((p, i) => {
+      const id = ids[i];
+      let pw = p.ptW, ph = p.ptH;
+      if (!pw) { const k = Math.min(842 / p.w, 842 / p.h); pw = p.w * k; ph = p.h * k; }
+      pw = +pw.toFixed(2); ph = +ph.toFixed(2);
+      obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`);
+      offs[id + 1] = len;
+      push(`${id + 1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);
+      push(p.bytes);
+      push("\nendstream\nendobj\n");
+      const c = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+      obj(id + 2, `<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    });
+    const size = 3 + list.length * 3;
+    const xrefAt = len;
+    let xref = `xref\n0 ${size}\n0000000000 65535 f \n`;
+    for (let i = 1; i < size; i++) xref += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+    push(xref + `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`);
+    return new Blob(parts, { type: "application/pdf" });
+  }
+
+  $("#save").addEventListener("click", async () => {
+    if (!docs.length || !S.text.trim() || busy) return;
+    busy = true; syncControls();
+    const used = new Set();
+    const unique = (name, ext) => {
+      let n = `${name}.${ext}`, i = 2;
+      while (used.has(n)) n = `${name}-${i++}.${ext}`;
+      used.add(n);
+      return n;
+    };
+    let saved = 0;
+    const out = async (blob, name) => {
+      if (saved > 0) await pause(350); // browsers drop downloads that come too fast
+      download(blob, name);
+      saved++;
+    };
+    try {
+      if (S.format === "pdf" && S.combine && docs.length > 1) {
+        say("Making one PDF…");
+        await out(await pdfPages(docs.flatMap((d) => d.pages)), unique(`${docs[0].base}-and-${docs.length - 1}-more-watermarked`, "pdf"));
+      } else {
+        const [type, ext, q] = S.format === "png" ? ["image/png", "png"] : ["image/jpeg", "jpg", 0.92];
+        for (const [di, d] of docs.entries()) {
+          if (docs.length > 1) say(`Saving ${di + 1} of ${docs.length}…`);
+          const name = d.base + "-watermarked";
+          if (S.format === "pdf") {
+            await out(await pdfPages(d.pages), unique(name, "pdf"));
+          } else {
+            for (const [i, p] of d.pages.entries()) {
+              await out(await fullSize(p, type, q), unique(d.pages.length > 1 ? `${name}-page-${i + 1}` : name, ext));
+            }
+          }
+        }
+      }
+      say(saved > 1
+        ? `Saved ${saved} files to your Downloads folder. If some are missing, allow this page to download several files and save again.`
+        : "Saved to your Downloads folder.");
+    } catch (e) {
+      console.error(e);
+      say("Saving didn't work. Try fewer files or another format.");
+    }
+    busy = false; syncControls();
+  });
+
+  // ---------- footer dialogs ----------
+  document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.open).showModal()));
+  document.querySelectorAll("dialog").forEach((d) => {
+    d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // click outside to close
+  });
+
+  // ---------- start ----------
+  const isMac = /Mac/i.test(navigator.platform) && !SMALL_DEVICE;
+  $("#pastekey").textContent = isMac ? "Command V" : "Ctrl V";
+  $("#pastehint").hidden = SMALL_DEVICE;
+  if (SMALL_DEVICE) {
+    $("#drop strong").textContent = "Add photos or PDFs";
+    $("#fileinfo").textContent = "Photos, screenshots or PDFs. Add as many as you need.";
+  }
+  persist(); // rewrites older saved settings without the text
+  syncControls();
+  if (document.fonts) document.fonts.load('600 40px "Host Grotesk"').then(schedule, () => {});
+})();
+</script>
+</body>
+</html>
