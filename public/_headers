@@ -1,4 +1,4 @@
-# Security headers for watermark.dejafe.dev (Cloudflare Pages).
+# Security headers for watermark.dejafe.dev (a Cloudflare Worker serving public/ as static assets).
 # The page can't connect anywhere: connect-src 'none', and nothing else is allowed out.
 # blob: and wasm-unsafe-eval are only for the built-in PDF reader (pdf.js).
 # frame-ancestors 'none' stops other sites from showing the tool inside a frame.
@@ -12,7 +12,8 @@
   Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
 
-# The pages.dev address serves a copy of the tool. Keep it out of search results;
-# watermark.dejafe.dev is the real one. Change the name if the Pages project is named differently.
-https://dejafe-watermark.pages.dev/*
+# The workers.dev address serves a copy of the tool. Keep it out of search results;
+# watermark.dejafe.dev is the real one. Turning the workers.dev address off in the
+# Worker's settings (Domains & Routes) is better still.
+https://dejafe-watermark.jmalombro.workers.dev/*
   X-Robots-Tag: noindex

@@ -5,7 +5,7 @@ The result is one self-contained page (font, logo, licences and pdf.js built in)
 that works offline. It is written twice:
 
     watermark.html      to open straight from Finder
-    public/index.html   the copy Cloudflare Pages serves at watermark.dejafe.dev
+    public/index.html   the copy Cloudflare serves at watermark.dejafe.dev
 
 Run it after editing the source:
 

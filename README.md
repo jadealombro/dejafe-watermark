@@ -44,7 +44,7 @@ It needs only Python 3, with no packages. It writes `public/index.html` (the dep
 | `src/watermark.src.html` | The tool's HTML, CSS and JavaScript. Edit this. |
 | `build.py` | Builds the source and `vendor/` into one page. |
 | `public/index.html` | The built tool. Don't edit it by hand. |
-| `public/_headers` | Security headers for Cloudflare Pages. |
+| `public/_headers` | Security headers, read by Cloudflare when it serves `public/`. |
 | `public/og-image.png` | The social share image (1200 x 630). |
 | `public/robots.txt`, `public/sitemap.xml` | For search engines. |
 | `share/og-image.html` | Source of the share image. `share/render.sh` renders it with headless Chrome; then run `build.py` so the page links the new version. |
@@ -54,7 +54,7 @@ It needs only Python 3, with no packages. It writes `public/index.html` (the dep
 
 ## Deploying
 
-It's served by Cloudflare Pages with no build command and `public` as the output directory, so only the built page and its headers are published.
+It's served by a Cloudflare Worker that publishes `public/` as static assets, deployed from `main` with no build command, so only the built page, its share image, `robots.txt`, the sitemap and the headers are published.
 
 ## Keeping pdf.js up to date
 
