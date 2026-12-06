@@ -20,22 +20,19 @@ ROOT = pathlib.Path(__file__).resolve().parent
 VENDOR = ROOT / "vendor"
 
 FILES = {
-    # the dejafe.dev fonts, copied from the site's assets/fonts
+    # Host Grotesk, the dejafe.dev font, copied from the site's assets/fonts
     "@@SANS_LATIN@@": "fonts/host-grotesk-latin.woff2",
     "@@SANS_LATIN_EXT@@": "fonts/host-grotesk-latin-ext.woff2",
-    "@@FANCY_LATIN@@": "fonts/cormorant-garamond-italic-latin.woff2",
     "@@PDFJS_LIB@@": "pdfjs/pdf.min.mjs",
     "@@PDFJS_WORKER@@": "pdfjs/pdf.worker.min.mjs",
     "@@WASM_OPENJPEG@@": "pdfjs/openjpeg.wasm",
     "@@WASM_JBIG2@@": "pdfjs/jbig2.wasm",
     "@@FAVICON@@": "brand/favicon.svg",
-    "@@LOGO@@": "brand/logo-on-white.svg",
 }
 
 # Shown in full in the page's "Credits and licences" dialog, as the licences ask.
 LICENSES = [
     ("Host Grotesk", "font by Element Type, SIL Open Font License 1.1", "fonts/OFL-host-grotesk.txt"),
-    ("Cormorant Garamond", "font by Christian Thalmann, SIL Open Font License 1.1", "fonts/OFL-cormorant-garamond.txt"),
     ("pdf.js", "PDF reader by Mozilla, Apache License 2.0", "pdfjs/LICENSE"),
     ("pdf.js JBIG2 decoder", "by Mozilla", "pdfjs/LICENSE_PDFJS_JBIG2"),
     ("PDFium JBIG2", "used by the JBIG2 decoder, BSD licence", "pdfjs/LICENSE_JBIG2"),
