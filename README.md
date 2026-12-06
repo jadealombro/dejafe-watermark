@@ -49,7 +49,7 @@ It needs only Python 3, with no packages. It writes `public/index.html` (the dep
 | `public/robots.txt`, `public/sitemap.xml` | For search engines. |
 | `share/og-image.html` | Source of the share image. `share/render.sh` renders it with headless Chrome; then run `build.py` so the page links the new version. |
 | `vendor/pdfjs/` | The parts of pdf.js the tool uses, with their licences. `VERSION.txt` records the version and its npm integrity hash. |
-| `vendor/fonts/` | Host Grotesk and Cormorant Garamond italic, with their licences. |
+| `vendor/fonts/` | Host Grotesk, with its licence. |
 | `vendor/brand/` | The Déjàfè logo and favicon (not open source, see below). |
 
 ## Deploying
@@ -74,7 +74,6 @@ It includes these open source projects under their own licences, which are also 
 
 - [pdf.js](https://github.com/mozilla/pdf.js) by Mozilla, Apache License 2.0, with its JBIG2 and OpenJPEG decoders (BSD licences)
 - [Host Grotesk](https://github.com/Element-Type/HostGrotesk) by Element Type, SIL Open Font License 1.1
-- [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) by Christian Thalmann, SIL Open Font License 1.1
 
 The Déjàfè name, logo and favicon are not covered by the MIT License. If you publish your own version, please use your own name and branding.
 
