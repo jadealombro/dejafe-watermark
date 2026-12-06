@@ -1,0 +1,15 @@
+// Settings for the Cloudflare Worker that serves public/ at watermark.dejafe.dev.
+// Without this file "wrangler deploy" works out the same settings by itself, but
+// "wrangler preview" (which Cloudflare runs for every other branch) refuses to start.
+{
+  "name": "dejafe-watermark",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "public"
+  },
+  // Previews use the settings above as they are. The block has to exist, even empty.
+  "previews": {}
+}

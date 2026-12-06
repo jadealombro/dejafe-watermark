@@ -50,11 +50,14 @@ It needs only Python 3, with no packages. It writes `public/index.html` (the dep
 | `share/og-image.html` | Source of the share image. `share/render.sh` renders it with headless Chrome; then run `build.py` so the page links the new version. |
 | `vendor/pdfjs/` | The parts of pdf.js the tool uses, with their licences. `VERSION.txt` records the version and its npm integrity hash. |
 | `vendor/fonts/` | Host Grotesk, with its licence. |
+| `wrangler.jsonc` | Settings for the Cloudflare Worker: its name and that it serves `public/`. |
 | `vendor/brand/` | The Déjàfè logo and favicon (not open source, see below). |
 
 ## Deploying
 
 It's served by a Cloudflare Worker that publishes `public/` as static assets, deployed from `main` with no build command, so only the built page, its share image, `robots.txt`, the sitemap and the headers are published.
+
+Other branches get a preview copy at their own `workers.dev` address, which Cloudflare builds with `wrangler preview`. That command needs `wrangler.jsonc` and its `previews` block, even though the block is empty. Preview copies are marked noindex in `public/_headers`.
 
 ## Keeping pdf.js up to date
 

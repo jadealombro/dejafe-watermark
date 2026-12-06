@@ -17,3 +17,8 @@
 # Worker's settings (Domains & Routes) is better still.
 https://dejafe-watermark.jmalombro.workers.dev/*
   X-Robots-Tag: noindex
+
+# Each branch gets a preview copy at its own workers.dev address. Keep those out of
+# search results too. :preview stands for any one name before .jmalombro.workers.dev.
+https://:preview.jmalombro.workers.dev/*
+  X-Robots-Tag: noindex
